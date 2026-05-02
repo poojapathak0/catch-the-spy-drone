@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Spy Drone - UAV Network Simulation</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚁 Catch the Spy Drone</h1>
+            <p class="subtitle">Graph Theory meets UAV Networks - Detect Malicious Nodes in Real-Time</p>
+        </header>
+
+        <div class="main-layout">
+            <!-- Left Panel: Graph Canvas -->
+            <div class="left-panel">
+                <div class="graph-section">
+                    <h2>Network Topology</h2>
+                    <canvas id="graphCanvas" width="700" height="500"></canvas>
+                    <div class="graph-info">
+                        <span id="nodeCount">Nodes: 12</span>
+                        <span id="edgeCount">Edges: 0</span>
+                        <span id="connectivity">Connectivity: Connected</span>
+                    </div>
+                </div>
+
+                <!-- Controls -->
+                <div class="controls-section">
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-primary">▶ Start</button>
+                        <button id="pauseBtn" class="btn btn-secondary" disabled>⏸ Pause</button>
+                        <button id="resetBtn" class="btn btn-secondary">↻ Reset</button>
+                    </div>
+                    <div class="button-group">
+                        <button id="speedBtn" class="btn btn-secondary">⏱ Speed: 1×</button>
+                        <button id="revealBtn" class="btn btn-warning">👁 Reveal Spy</button>
+                    </div>
+                    <div class="button-group">
+                        <button id="mstBtn" class="btn btn-secondary">🌳 Show MST</button>
+                        <button id="a2Btn" class="btn btn-secondary">A² Matrix</button>
+                    </div>
+                </div>
+
+                <!-- Simulation Info -->
+                <div class="info-panel">
+                    <div class="info-row">
+                        <span>Time Step:</span>
+                        <strong id="timeStep">0</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Simulation State:</span>
+                        <strong id="simState">Idle</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Malicious Nodes:</span>
+                        <strong id="maliciousCount">Pending Detection</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>MST Weight:</span>
+                        <strong id="mstWeight">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Matrices and Analysis -->
+            <div class="right-panel">
+                <!-- Trust Scores -->
+                <div class="trust-panel">
+                    <h3>Node Trust Scores</h3>
+                    <div id="trustBars" class="trust-bars"></div>
+                </div>
+
+                <!-- Adjacency Matrix -->
+                <div class="matrix-panel">
+                    <h3>Adjacency Matrix (A)</h3>
+                    <button id="toggleMatrixBtn" class="toggle-btn">Hide</button>
+                    <div id="matrixContainer" class="matrix-container"></div>
+                </div>
+
+                <!-- A² Matrix -->
+                <div class="matrix-panel" id="a2Panel" style="display: none;">
+                    <h3>A² Matrix (2-Hop Paths)</h3>
+                    <button id="toggleA2Btn" class="toggle-btn">Hide</button>
+                    <div id="a2Container" class="matrix-container"></div>
+                </div>
+
+                <!-- Event Log -->
+                <div class="log-panel">
+                    <h3>Event Log</h3>
+                    <div id="eventLog" class="event-log"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- A² Matrix Modal -->
+        <div id="a2Modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Matrix A² - 2-Hop Paths</h2>
+                <p class="modal-description">Each entry A²[i][j] shows the number of 2-hop paths from node i to node j</p>
+                <div id="a2ModalContainer" class="matrix-container-large"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>Inspired by: "Trusted Routing for Blockchain-Empowered UAV Networks via Multi-Agent Deep Reinforcement Learning" (Jia et al., 2025, arXiv:2508.00938)</p>
+            <p>Graph Theory Concepts: Adjacency Matrices, Spanning Trees, Cut-Vertices, Connectivity Analysis</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
