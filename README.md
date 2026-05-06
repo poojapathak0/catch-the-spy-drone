@@ -9,17 +9,29 @@ A fully interactive browser-based simulation demonstrating real-world applicatio
 
 ## Table of Contents
 
-1. [Features](#features)
-2. [Quick Start](#quick-start)
-3. [How It Works](#how-it-works)
-4. [Project Architecture](#project-architecture)
-5. [Graph Theory Concepts](#graph-theory-concepts)
-6. [Simulation Details](#simulation-details)
-7. [Syllabus Coverage](#syllabus-coverage)
-8. [UI Guide](#ui-guide)
-9. [Technical Implementation](#technical-implementation)
-10. [Demo Scenarios](#demo-scenarios)
-11. [References](#references)
+1. [Project Proposal](#project-proposal)
+2. [Features](#features)
+3. [Quick Start](#quick-start)
+4. [How It Works](#how-it-works)
+5. [Project Architecture](#project-architecture)
+6. [Graph Theory Concepts](#graph-theory-concepts)
+7. [Simulation Details](#simulation-details)
+8. [Syllabus Coverage](#syllabus-coverage)
+9. [UI Guide](#ui-guide)
+10. [Technical Implementation](#technical-implementation)
+11. [Demo Scenarios](#demo-scenarios)
+12. [References](#references)
+
+---
+
+## Project Proposal
+
+For a formal academic proposal of this project, please refer to **[PROPOSAL.md](PROPOSAL.md)** which outlines:
+
+- Project objectives and problem statement
+- Comprehensive methodology
+- Graph theory concepts and their application
+- Expected outcomes and conclusion
 
 ---
 
