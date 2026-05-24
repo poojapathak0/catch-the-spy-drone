@@ -41,6 +41,9 @@
                         <button id="mstBtn" class="btn btn-secondary">🌳 Show MST</button>
                         <button id="a2Btn" class="btn btn-secondary">A² Matrix</button>
                     </div>
+                    <div class="button-group">
+                        <button id="structuralBtn" class="btn btn-secondary">🧩 Structural Analysis</button>
+                    </div>
                 </div>
 
                 <!-- Simulation Info -->
@@ -70,6 +73,23 @@
                 <div class="trust-panel">
                     <h3>Node Trust Scores</h3>
                     <div id="trustBars" class="trust-bars"></div>
+                </div>
+
+                <div class="analysis-panel">
+                    <h3>Structural Analysis</h3>
+                    <div id="analysisSummary" class="analysis-summary"></div>
+                    <div class="analysis-group">
+                        <h4>Articulation Points</h4>
+                        <div id="articulationList" class="analysis-chip-list"></div>
+                    </div>
+                    <div class="analysis-group">
+                        <h4>Bridges</h4>
+                        <div id="bridgeList" class="analysis-chip-list"></div>
+                    </div>
+                    <div class="analysis-group">
+                        <h4>Biconnected Components</h4>
+                        <div id="biconnectedList" class="biconnected-list"></div>
+                    </div>
                 </div>
 
                 <!-- Adjacency Matrix -->
@@ -107,7 +127,7 @@
         <!-- Footer -->
         <footer>
             <p>Inspired by: "Trusted Routing for Blockchain-Empowered UAV Networks via Multi-Agent Deep Reinforcement Learning" (Jia et al., 2025, arXiv:2508.00938)</p>
-            <p>Graph Theory Concepts: Adjacency Matrices, Spanning Trees, Cut-Vertices, Connectivity Analysis</p>
+            <p>Graph Theory Concepts: Weighted Graphs, Trust Adaptation, Connectivity, Articulation Points, Bridges, Biconnected Components, and Minimum Spanning Trees</p>
         </footer>
     </div>
 

@@ -50,7 +50,6 @@ For a formal academic proposal of this project, please refer to **[PROPOSAL.md](
 📊 **Matrix Analysis**
 - Live-updating N×N adjacency matrix displayed in real-time
 - Adjacency matrix power (A²) computation showing 2-hop paths
-- Laplacian matrix support (framework ready)
 - Color-coded matrix visualization for quick interpretation
 
 🌳 **Spanning Tree Computation**
@@ -58,6 +57,12 @@ For a formal academic proposal of this project, please refer to **[PROPOSAL.md](
 - MST highlighted in cyan when enabled
 - Total routing cost (MST weight) displayed
 - Automatic recomputation after node isolation
+
+🧩 **Structural Graph Analysis**
+- Connectivity status updates as the network changes
+- Articulation points highlighted as critical nodes
+- Bridges highlighted as critical edges
+- Biconnected components listed in the analysis panel
 
 🔌 **Connectivity Management**
 - Real-time connectivity status monitoring
@@ -77,6 +82,16 @@ For a formal academic proposal of this project, please refer to **[PROPOSAL.md](
 - Reveal spy drones button for verification
 - Show/Hide MST toggle
 - Compute A² matrix on-demand
+
+## Objectives Fulfilled
+
+The application now satisfies the requested objectives:
+
+- Models the UAV swarm as a weighted undirected graph
+- Uses an adaptive trust evaluation system that reacts to packet delivery and graph structure
+- Detects and isolates malicious nodes before they can keep influencing the network
+- Analyzes structural changes with advanced graph properties
+- Demonstrates connectivity, articulation points, bridges, biconnected components, and minimum spanning trees
 
 ---
 
@@ -132,12 +147,13 @@ Select 1-2 nodes as malicious (hidden from user)
 │  1. Simulate packet delivery           │
 │  2. Update delivery counts             │
 │  3. Recompute trust scores             │
-│  4. Check isolation threshold          │
-│  5. If node isolated:                  │
+│  4. Analyze graph structure            │
+│  5. Check isolation threshold          │
+│  6. If node isolated:                  │
 │     - Remove edges                     │
 │     - Check connectivity               │
 │     - Reconnect if needed              │
-│  6. Render updated graph               │
+│  7. Render updated graph               │
 └────────────────────────────────────────┘
          ↓
 Simulation Complete (All nodes revealed)
@@ -159,18 +175,19 @@ Simulation Complete (All nodes revealed)
 ### Trust Score Formula
 
 ```
-Trust_i(t+1) = 0.6 × DeliveryRate_i(t) + 0.4 × Trust_i(t)
+Trust_i(t+1) = clamp(0.5 × DeliveryRate_i + 0.25 × NeighborTrust_i + 0.25 × OldTrust_i)
 ```
 
 Where:
 - **DeliveryRate_i(t)** = (packets delivered) / (packets sent)
-- **0.6** = weight for current delivery rate (immediate signal)
-- **0.4** = weight for previous trust (historical smoothing)
+- **NeighborTrust_i** = average trust of active neighbors
+- **OldTrust_i** = previous trust score for historical smoothing
+- **clamp(0, 1)** keeps trust in a valid range
 
-This exponential smoothing ensures:
-- Malicious behavior is detected within 15-30 time steps
+This adaptive trust system ensures:
+- Malicious behavior is detected using both packet reliability and graph context
 - Normal fluctuations don't cause false positives
-- Recovery is possible if behavior improves
+- Structural weak points are treated more cautiously during analysis
 
 ---
 
@@ -221,6 +238,7 @@ isolateNode()            // Node removal logic
 computeMST()             // Prim's algorithm
 computeA2Matrix()        // Matrix multiplication
 getConnectedComponents() // BFS-based connectivity
+analyzeGraphStructure()  // Articulation points, bridges, biconnected components
 ```
 
 #### 5. **Rendering Engine**
@@ -299,6 +317,7 @@ In UAV networks, MST ensures:
 
 **Implementation:**
 - Node isolation modeled as cut-vertex removal
+- DFS/Tarjan-style analysis detects articulation points and bridges
 - BFS detects disconnected components
 - Nearest-neighbor heuristic reconnects graph if needed
 
@@ -360,6 +379,19 @@ in exactly 2 hops through intermediate nodes
 
 ---
 
+## Structural Analysis Output
+
+The right panel exposes the graph-theory results directly:
+
+- **Connectivity** shows whether the active network is still connected
+- **Articulation Points** lists nodes whose removal would increase the number of components
+- **Bridges** lists edges whose removal would disconnect the network
+- **Biconnected Components** lists the node groups discovered by the structural analysis
+
+On the canvas, articulation points are emphasized and bridge edges are highlighted so critical structure is obvious during a run.
+
+---
+
 ## Simulation Details
 
 ### Time-Step Sequence
@@ -409,6 +441,7 @@ After a full simulation run:
 - **Time Steps:** Duration until all malicious nodes detected
 - **Graph Changes:** Number of edges removed
 - **MST Weight:** Minimum cost to connect remaining network
+- **Critical Structure:** Counts of articulation points, bridges, and biconnected components
 
 ---
 
@@ -424,13 +457,13 @@ After a full simulation run:
 | **Unit 1** | Euler & Hamiltonian paths | Path analysis for routing optimization |
 | **Unit 2** | Spanning trees | MST computed after node removal |
 | **Unit 2** | Prim's algorithm | Full implementation with step-by-step execution |
-| **Unit 2** | Kruskal's algorithm | Framework ready (can be toggled) |
+| **Unit 2** | Kruskal's algorithm | Not implemented in this build |
 | **Unit 3** | Cut-vertices | Malicious node removal + articulation point detection |
 | **Unit 3** | Connectivity | Real-time connectivity monitoring (BFS-based) |
 | **Unit 3** | Cut-sets | Edge sets removed when nodes isolated |
 | **Unit 4** | Adjacency matrix | Live-updating N×N matrix display |
 | **Unit 4** | Matrix powers (A²) | On-demand computation with color coding |
-| **Unit 4** | Laplacian matrix | Framework ready (UI placeholder) |
+| **Unit 4** | Laplacian matrix | Not implemented in this build |
 | **Unit 7** | Transport networks | Trust-weighted routing optimization |
 | **Unit 7** | Flow & routing | Dynamic rerouting after isolation |
 
@@ -446,10 +479,12 @@ After a full simulation run:
   - Yellow: Suspicious (0.5 < trust < 0.7)
   - Red: Malicious (trust < 0.5)
   - Red border: Secretly malicious (before isolation)
+   - Orange ring: Articulation point
   - Grayed with X: Isolated/removed
 
 - **Edges:** Gray lines representing communication links
   - Cyan (when MST enabled): Part of minimum spanning tree
+   - Orange dashed: Bridge edge
   - Thickness indicates connection strength
 
 #### Statistics Bar
@@ -469,12 +504,14 @@ After a full simulation run:
 | 👁 Reveal Spy | Show which nodes were malicious |
 | 🌳 Show MST | Toggle MST visualization |
 | A² Matrix | Display 2-hop paths modal |
+| 🧩 Structural Analysis | Refresh critical-node / bridge analysis |
 
 #### Info Panel
 - **Time Step:** Current simulation iteration
 - **Simulation State:** Running / Idle
 - **Malicious Nodes:** Count or "Pending Detection"
 - **MST Weight:** Total cost of routing tree
+- **Structural Analysis:** Counts and lists critical nodes, bridges, and biconnected components
 
 ### Right Panel: Analysis & Visualization
 

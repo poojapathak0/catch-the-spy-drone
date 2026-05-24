@@ -260,6 +260,117 @@ h1 {
     padding: 20px;
 }
 
+.analysis-panel {
+    background: linear-gradient(180deg, rgba(6, 182, 212, 0.08), rgba(15, 23, 42, 0.9));
+    border: 1px solid rgba(6, 182, 212, 0.35);
+    border-radius: 10px;
+    padding: 20px;
+}
+
+.analysis-panel h3 {
+    margin-bottom: 15px;
+    color: var(--accent);
+}
+
+.analysis-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.analysis-stat {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+}
+
+.analysis-stat span {
+    color: var(--text-secondary);
+    font-size: 0.85em;
+}
+
+.analysis-stat strong {
+    color: var(--text-primary);
+    font-size: 0.95em;
+}
+
+.analysis-group {
+    margin-top: 14px;
+}
+
+.analysis-group h4 {
+    color: var(--text-primary);
+    font-size: 0.95em;
+    margin-bottom: 8px;
+}
+
+.analysis-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 0.82em;
+    font-weight: 600;
+}
+
+.chip-alert {
+    background: rgba(249, 115, 22, 0.14);
+    border-color: rgba(249, 115, 22, 0.35);
+    color: #fdba74;
+}
+
+.chip-bridge {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+.chip-neutral {
+    background: rgba(100, 116, 139, 0.16);
+    border-color: rgba(100, 116, 139, 0.35);
+    color: var(--text-secondary);
+}
+
+.biconnected-list {
+    display: grid;
+    gap: 8px;
+}
+
+.bcc-item {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+}
+
+.bcc-item strong {
+    color: var(--accent);
+    font-size: 0.88em;
+}
+
+.bcc-item span {
+    color: var(--text-secondary);
+    font-size: 0.85em;
+    text-align: right;
+}
+
 .trust-panel h3 {
     margin-bottom: 15px;
     color: var(--accent);
@@ -582,6 +693,10 @@ footer p {
 @media (max-width: 1000px) {
     .trust-bars {
         grid-template-columns: repeat(3, 1fr);
+    }
+
+    .analysis-summary {
+        grid-template-columns: 1fr;
     }
 
     .button-group {

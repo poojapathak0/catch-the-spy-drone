@@ -17,6 +17,14 @@ class DroneNetworkSimulation {
         this.showMST = false;
         this.mstEdges = new Set();
         this.mstWeight = 0;
+        this.articulationPoints = new Set();
+        this.bridgeEdges = new Set();
+        this.biconnectedComponents = [];
+        this.analysisSummary = {
+            componentCount: 0,
+            largestComponent: 0,
+            activeNodes: 0
+        };
 
         this.canvasWidth = 700;
         this.canvasHeight = 500;
@@ -41,6 +49,7 @@ class DroneNetworkSimulation {
         this.buildAdjacencyMatrix();
         this.initializeTrustScores();
         this.selectMaliciousNodes();
+        this.analyzeGraphStructure();
         this.render();
         this.updateUI();
     }
@@ -141,6 +150,7 @@ class DroneNetworkSimulation {
 
         this.updateTrustScores();
         this.checkAndIsolateMalicious();
+        this.analyzeGraphStructure();
         this.render();
         this.updateUI();
     }
@@ -156,7 +166,15 @@ class DroneNetworkSimulation {
             const delivered = this.packetCounts.delivered[i];
             const deliveryRate = sent > 0 ? delivered / sent : 1.0;
 
-            const newTrust = 0.6 * deliveryRate + 0.4 * this.trustScores[i];
+            const neighbors = this.getActiveNeighbors(i);
+            const neighborTrust = neighbors.length > 0
+                ? neighbors.reduce((sum, neighbor) => sum + this.trustScores[neighbor], 0) / neighbors.length
+                : this.trustScores[i];
+            const structuralPressure = this.articulationPoints.has(i) ? 0.88 : 1.0;
+            const bridgePressure = neighbors.some(neighbor => this.isBridge(i, neighbor)) ? 0.92 : 1.0;
+
+            const observedTrust = 0.5 * deliveryRate + 0.25 * neighborTrust + 0.25 * this.trustScores[i];
+            const newTrust = Math.max(0, Math.min(1, observedTrust * structuralPressure * bridgePressure));
             const oldTrust = this.trustScores[i];
             this.trustScores[i] = newTrust;
 
@@ -172,6 +190,138 @@ class DroneNetworkSimulation {
                 this.isolateNode(i);
             }
         }
+    }
+
+    getActiveNodes() {
+        const activeNodes = [];
+        for (let i = 0; i < this.numNodes; i++) {
+            if (!this.isolatedNodes.has(i)) {
+                activeNodes.push(i);
+            }
+        }
+        return activeNodes;
+    }
+
+    getActiveNeighbors(nodeId) {
+        const neighbors = [];
+        for (let i = 0; i < this.numNodes; i++) {
+            if (!this.isolatedNodes.has(i) && this.adjacencyMatrix[nodeId][i] > 0) {
+                neighbors.push(i);
+            }
+        }
+        return neighbors;
+    }
+
+    isBridge(u, v) {
+        const key = u < v ? `${u}-${v}` : `${v}-${u}`;
+        return this.bridgeEdges.has(key);
+    }
+
+    analyzeGraphStructure() {
+        const activeNodes = this.getActiveNodes();
+        const activeSet = new Set(activeNodes);
+        const visited = new Set();
+        const tin = Array(this.numNodes).fill(-1);
+        const low = Array(this.numNodes).fill(-1);
+        const edgeStack = [];
+        const articulationPoints = new Set();
+        const bridgeEdges = new Set();
+        const biconnectedComponents = [];
+        let timer = 0;
+
+        const flushComponent = (stopKey = null) => {
+            if (edgeStack.length === 0) {
+                return;
+            }
+
+            const componentEdges = [];
+            while (edgeStack.length > 0) {
+                const edge = edgeStack.pop();
+                componentEdges.push(edge);
+                if (stopKey && edge.key === stopKey) {
+                    break;
+                }
+            }
+
+            const componentNodes = new Set();
+            for (const edge of componentEdges) {
+                componentNodes.add(edge.u);
+                componentNodes.add(edge.v);
+            }
+
+            if (componentNodes.size > 0) {
+                biconnectedComponents.push({
+                    nodes: Array.from(componentNodes),
+                    edges: componentEdges.map(edge => edge.key)
+                });
+            }
+        };
+
+        const dfs = (node, parent = -1) => {
+            visited.add(node);
+            tin[node] = low[node] = timer++;
+            let children = 0;
+
+            for (let neighbor = 0; neighbor < this.numNodes; neighbor++) {
+                if (!activeSet.has(neighbor) || this.adjacencyMatrix[node][neighbor] <= 0) {
+                    continue;
+                }
+
+                if (neighbor === parent) {
+                    continue;
+                }
+
+                const key = node < neighbor ? `${node}-${neighbor}` : `${neighbor}-${node}`;
+
+                if (visited.has(neighbor)) {
+                    if (tin[neighbor] < tin[node]) {
+                        low[node] = Math.min(low[node], tin[neighbor]);
+                        edgeStack.push({ u: node, v: neighbor, key });
+                    }
+                } else {
+                    edgeStack.push({ u: node, v: neighbor, key });
+                    dfs(neighbor, node);
+                    low[node] = Math.min(low[node], low[neighbor]);
+                    children++;
+
+                    if (low[neighbor] >= tin[node]) {
+                        if (parent !== -1 || children > 1) {
+                            articulationPoints.add(node);
+                        }
+                        flushComponent(key);
+                    }
+
+                    if (low[neighbor] > tin[node]) {
+                        bridgeEdges.add(key);
+                    }
+                }
+            }
+
+            if (parent === -1 && children > 1) {
+                articulationPoints.add(node);
+            }
+        };
+
+        for (const node of activeNodes) {
+            if (!visited.has(node)) {
+                const edgesBefore = edgeStack.length;
+                dfs(node);
+                if (edgeStack.length > edgesBefore) {
+                    flushComponent();
+                }
+            }
+        }
+
+        this.articulationPoints = articulationPoints;
+        this.bridgeEdges = bridgeEdges;
+        this.biconnectedComponents = biconnectedComponents;
+
+        const components = this.getConnectedComponents();
+        this.analysisSummary = {
+            componentCount: components.length,
+            largestComponent: components.reduce((max, component) => Math.max(max, component.length), 0),
+            activeNodes: activeNodes.length
+        };
     }
 
     isolateNode(nodeId) {
@@ -199,6 +349,8 @@ class DroneNetworkSimulation {
             this.reconnectGraph();
             this.logEvent('⚡ Graph reconnected with nearest-neighbor heuristic', 'success');
         }
+
+        this.analyzeGraphStructure();
     }
 
     getConnectedComponents() {
@@ -259,15 +411,13 @@ class DroneNetworkSimulation {
                 weight: minDist
             });
         }
+
+        this.buildAdjacencyMatrix();
+        this.analyzeGraphStructure();
     }
 
     computeMST() {
-        const activeNodes = [];
-        for (let i = 0; i < this.numNodes; i++) {
-            if (!this.isolatedNodes.has(i)) {
-                activeNodes.push(i);
-            }
-        }
+        const activeNodes = this.getActiveNodes();
 
         if (activeNodes.length === 0) {
             this.mstEdges.clear();
@@ -339,17 +489,19 @@ class DroneNetworkSimulation {
         for (const edge of this.edges) {
             const from = this.nodes[edge.from];
             const to = this.nodes[edge.to];
+            const key = edge.from < edge.to ?
+                `${edge.from}-${edge.to}` : `${edge.to}-${edge.from}`;
+            const isBridge = this.bridgeEdges.has(key);
 
-            this.ctx.strokeStyle = '#64748b';
-            this.ctx.lineWidth = 1.5;
+            this.ctx.strokeStyle = isBridge ? '#f97316' : '#64748b';
+            this.ctx.lineWidth = isBridge ? 3 : 1.5;
+            this.ctx.setLineDash(isBridge ? [8, 5] : []);
 
             if (this.showMST) {
-                const key = edge.from < edge.to ?
-                    `${edge.from}-${edge.to}` : `${edge.to}-${edge.from}`;
-
                 if (this.mstEdges.has(key)) {
                     this.ctx.strokeStyle = '#06b6d4';
                     this.ctx.lineWidth = 3;
+                    this.ctx.setLineDash([]);
                 }
             }
 
@@ -357,6 +509,7 @@ class DroneNetworkSimulation {
             this.ctx.moveTo(from.x, from.y);
             this.ctx.lineTo(to.x, to.y);
             this.ctx.stroke();
+            this.ctx.setLineDash([]);
         }
     }
 
@@ -364,6 +517,7 @@ class DroneNetworkSimulation {
         for (const node of this.nodes) {
             const isIsolated = this.isolatedNodes.has(node.id);
             const isMalicious = this.maliciousNodes.has(node.id);
+            const isArticulationPoint = this.articulationPoints.has(node.id);
             const trust = this.trustScores[node.id];
 
             if (isIsolated) {
@@ -382,8 +536,16 @@ class DroneNetworkSimulation {
             this.ctx.fill();
 
             this.ctx.strokeStyle = isMalicious && !isIsolated ? '#ef4444' : '#2563eb';
-            this.ctx.lineWidth = isMalicious && !isIsolated ? 3 : 2;
+            this.ctx.lineWidth = isArticulationPoint && !isIsolated ? 4 : isMalicious && !isIsolated ? 3 : 2;
             this.ctx.stroke();
+
+            if (isArticulationPoint && !isIsolated) {
+                this.ctx.strokeStyle = '#f97316';
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.arc(node.x, node.y, node.radius + 6, 0, Math.PI * 2);
+                this.ctx.stroke();
+            }
 
             if (isIsolated) {
                 this.ctx.strokeStyle = '#ef4444';
@@ -441,8 +603,54 @@ class DroneNetworkSimulation {
         const connected = this.getConnectedComponents().length === 1 ? 'Connected' : 'Disconnected';
         document.getElementById('connectivity').textContent = `Connectivity: ${connected}`;
 
+        this.updateStructuralAnalysisPanel();
         this.updateTrustBars();
         this.updateAdjacencyMatrix();
+    }
+
+    updateStructuralAnalysisPanel() {
+        const summaryContainer = document.getElementById('analysisSummary');
+        const articulationContainer = document.getElementById('articulationList');
+        const bridgesContainer = document.getElementById('bridgeList');
+        const bccContainer = document.getElementById('biconnectedList');
+
+        if (!summaryContainer || !articulationContainer || !bridgesContainer || !bccContainer) {
+            return;
+        }
+
+        const components = this.getConnectedComponents();
+        const connected = components.length === 1 && this.analysisSummary.activeNodes > 0;
+        const averageDegree = this.analysisSummary.activeNodes > 0
+            ? this.nodes
+                .filter(node => !this.isolatedNodes.has(node.id))
+                .reduce((sum, node) => sum + node.degree, 0) / this.analysisSummary.activeNodes
+            : 0;
+
+        summaryContainer.innerHTML = `
+            <div class="analysis-stat"><span>Connectivity</span><strong>${connected ? 'Connected' : 'Disconnected'}</strong></div>
+            <div class="analysis-stat"><span>Components</span><strong>${this.analysisSummary.componentCount}</strong></div>
+            <div class="analysis-stat"><span>Largest Component</span><strong>${this.analysisSummary.largestComponent}</strong></div>
+            <div class="analysis-stat"><span>Articulation Points</span><strong>${this.articulationPoints.size}</strong></div>
+            <div class="analysis-stat"><span>Bridges</span><strong>${this.bridgeEdges.size}</strong></div>
+            <div class="analysis-stat"><span>Avg. Degree</span><strong>${averageDegree.toFixed(2)}</strong></div>
+        `;
+
+        articulationContainer.innerHTML = this.articulationPoints.size > 0
+            ? Array.from(this.articulationPoints).sort((a, b) => a - b).map(node => `<span class="chip chip-alert">Node ${node}</span>`).join('')
+            : '<span class="chip chip-neutral">None</span>';
+
+        bridgesContainer.innerHTML = this.bridgeEdges.size > 0
+            ? Array.from(this.bridgeEdges).sort().map(edge => `<span class="chip chip-bridge">${edge}</span>`).join('')
+            : '<span class="chip chip-neutral">None</span>';
+
+        bccContainer.innerHTML = this.biconnectedComponents.length > 0
+            ? this.biconnectedComponents.map((component, index) => {
+                const nodes = component.nodes.slice().sort((a, b) => a - b).join(', ');
+                return `<div class="bcc-item"><strong>Component ${index + 1}</strong><span>${nodes}</span></div>`;
+            }).join('')
+            : '<div class="bcc-item"><strong>No biconnected structure</strong><span>Graph is empty or fully isolated.</span></div>';
+
+        document.getElementById('connectivity').textContent = `Connectivity: ${connected ? 'Connected' : 'Disconnected'}`;
     }
 
     updateTrustBars() {
@@ -535,6 +743,12 @@ class DroneNetworkSimulation {
         const modal = document.getElementById('a2Modal');
         document.getElementById('a2ModalContainer').innerHTML = html;
         modal.style.display = 'block';
+    }
+
+    displayStructuralAnalysis() {
+        this.analyzeGraphStructure();
+        this.updateStructuralAnalysisPanel();
+        this.render();
     }
 
     start() {
@@ -634,6 +848,10 @@ class DroneNetworkSimulation {
 
         document.getElementById('a2Btn').addEventListener('click', () => {
             this.displayA2Matrix();
+        });
+
+        document.getElementById('structuralBtn').addEventListener('click', () => {
+            this.displayStructuralAnalysis();
         });
 
         document.getElementById('toggleMatrixBtn').addEventListener('click', (e) => {
